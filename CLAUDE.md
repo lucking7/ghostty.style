@@ -15,11 +15,12 @@ pnpm install            # install deps
 pnpm dev                # run dev server (next dev) at http://localhost:3000
 pnpm build              # production build
 pnpm start              # serve production build
+pnpm test               # run Vitest once
 pnpm lint               # eslint (flat config, eslint-config-next + typescript rules)
 npx tsx scripts/seed-themes.ts   # seed DB from the iTerm2-Color-Schemes repo (idempotent)
 ```
 
-There is **no test suite** and no separate typecheck script — type errors surface via `pnpm build`. There is no single-test runner because there are no tests.
+Run a single suite with `pnpm test tests/cron-health.test.ts`. The production build also checks TypeScript.
 
 ### Environment
 
@@ -50,6 +51,10 @@ When you change the set of parsed/stored fields, you typically touch four places
   - `POST /` — upload (parse + clean + slug generation + tag validation).
   - `[id]/vote` `POST`/`DELETE` — voting.
   - `[id]/download` `GET` — returns cleaned config as a `.conf` attachment, fires an atomic download-count increment.
+
+### Scheduled database check
+
+Set a random `CRON_SECRET` in Vercel Production before deploying. Vercel Cron calls `GET /api/cron/health` daily during the 01:00 UTC hour. The handler requires the bearer secret and reads at most one config ID with the anon key. Check production logs for 204 (query succeeded), 401 (authorization failed), or 503 (check failed). A successful query does not verify the theme count. The check neither imports themes nor resumes paused projects.
 
 ### Supabase / database
 
