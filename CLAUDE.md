@@ -17,7 +17,8 @@ pnpm build              # production build
 pnpm start              # serve production build
 pnpm test               # run Vitest once
 pnpm lint               # eslint (flat config, eslint-config-next + typescript rules)
-npx tsx scripts/seed-themes.ts   # seed DB from the iTerm2-Color-Schemes repo (idempotent)
+pnpm exec tsx scripts/seed-themes.ts --dry-run   # preview upstream changes
+pnpm exec tsx scripts/seed-themes.ts             # apply and verify the sync
 ```
 
 Run a single suite with `pnpm test tests/cron-health.test.ts`. The production build also checks TypeScript.
@@ -51,6 +52,12 @@ When you change the set of parsed/stored fields, you typically touch four places
   - `POST /` — upload (parse + clean + slug generation + tag validation).
   - `[id]/vote` `POST`/`DELETE` — voting.
   - `[id]/download` `GET` — returns cleaned config as a `.conf` attachment, fires an atomic download-count increment.
+
+### Theme sync
+
+The Sync themes GitHub workflow runs at 06:27 UTC daily on main and supports manual dispatch. It requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Actions secrets. Public repositories can lose scheduled runs after 60 days of inactivity. Re-enable the workflow and dispatch it manually if that happens. Vercel Cron checks connectivity separately.
+
+The seeder uses Git with sparse checkout and full commit history. It reads one upstream revision and pages through all configs. Match only seeded titles. Keep community uploads, existing slugs, counters and seeds no longer present upstream. A failed run may have applied some batches. Correct the error and rerun to reconcile the remaining changes.
 
 ### Scheduled database check
 
